@@ -1,0 +1,46 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfftw3-dev libsndfile1-dev libpng-dev libgtest-dev
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install fftw libsndfile libpng googletest
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix)" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DBUILD_BENCHMARKS=ON
+          cmake --build build --parallel
+      - name: Check numerical results and PNG output
+        run: ctest --test-dir build --output-on-failure
+      - name: Test the installed commands
+        run: |
+          cmake --install build --prefix "$RUNNER_TEMP/stage"
+          "$RUNNER_TEMP/stage/bin/spectrum_analyzer" --version
+          python3 examples/octaves.py build/octaves.wav
+          "$RUNNER_TEMP/stage/bin/msa" build/octaves.wav build/octaves.png -l C2 -u C9 -n 8192 -s 160
+          test -s build/octaves.png
