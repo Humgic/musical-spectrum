@@ -1,26 +1,26 @@
 fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
-replanned C2C median 71.666 ms, ratio to R2C 2.832x, samples (ms) 64.729 68.564 69.941 71.666 71.667 72.145 73.500
-reused C2C median 41.111 ms, ratio to R2C 1.625x, samples (ms) 36.431 37.125 38.252 41.111 41.523 42.030 44.134
-reused R2C median 25.305 ms, ratio to R2C 1.000x, samples (ms) 23.688 23.719 25.271 25.305 27.429 31.428 48.910
+replanned C2C median 49.757 ms, ratio to R2C 2.685x, samples (ms) 49.132 49.133 49.486 49.757 52.099 52.330 52.462
+reused C2C median 29.244 ms, ratio to R2C 1.578x, samples (ms) 28.532 28.894 29.238 29.244 29.728 29.853 49.142
+reused R2C median 18.533 ms, ratio to R2C 1.000x, samples (ms) 18.195 18.258 18.460 18.533 18.737 22.310 26.515
 fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
-replanned C2C median 109.461 ms, ratio to R2C 2.951x, samples (ms) 96.209 99.335 101.591 109.461 109.948 110.128 110.328
-reused C2C median 65.271 ms, ratio to R2C 1.760x, samples (ms) 48.592 56.130 57.404 65.271 68.859 72.001 81.842
-reused R2C median 37.094 ms, ratio to R2C 1.000x, samples (ms) 28.177 28.717 30.052 37.094 39.559 41.162 41.691
+replanned C2C median 50.321 ms, ratio to R2C 2.869x, samples (ms) 49.171 49.421 49.857 50.321 50.396 50.582 51.464
+reused C2C median 29.650 ms, ratio to R2C 1.690x, samples (ms) 28.722 28.865 29.526 29.650 29.663 31.489 31.942
+reused R2C median 17.541 ms, ratio to R2C 1.000x, samples (ms) 16.654 16.766 16.848 17.541 17.973 17.987 19.376
 fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
-replanned C2C median 123.919 ms, ratio to R2C 2.347x, samples (ms) 113.519 116.500 117.885 123.919 124.669 128.169 129.866
-reused C2C median 66.379 ms, ratio to R2C 1.257x, samples (ms) 51.968 63.099 64.757 66.379 69.949 71.617 81.869
-reused R2C median 52.800 ms, ratio to R2C 1.000x, samples (ms) 44.597 47.286 47.313 52.800 56.147 57.372 84.913
+replanned C2C median 48.846 ms, ratio to R2C 2.970x, samples (ms) 48.578 48.645 48.680 48.846 49.307 49.384 90.729
+reused C2C median 29.403 ms, ratio to R2C 1.788x, samples (ms) 29.060 29.121 29.270 29.403 29.421 30.549 31.049
+reused R2C median 16.444 ms, ratio to R2C 1.000x, samples (ms) 16.157 16.398 16.411 16.444 16.684 16.725 16.738
 fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
-replanned C2C median 107.937 ms, ratio to R2C 2.563x, samples (ms) 102.828 105.337 107.018 107.937 108.109 109.618 115.017
-reused C2C median 62.574 ms, ratio to R2C 1.486x, samples (ms) 53.740 58.292 62.096 62.574 64.746 69.507 71.983
-reused R2C median 42.111 ms, ratio to R2C 1.000x, samples (ms) 29.818 31.348 33.821 42.111 42.846 45.824 46.211
+replanned C2C median 49.587 ms, ratio to R2C 2.966x, samples (ms) 49.023 49.359 49.547 49.587 50.070 50.359 51.987
+reused C2C median 29.862 ms, ratio to R2C 1.786x, samples (ms) 29.120 29.370 29.655 29.862 29.948 29.982 31.396
+reused R2C median 16.719 ms, ratio to R2C 1.000x, samples (ms) 16.119 16.449 16.654 16.719 16.771 16.872 17.222
 fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
-replanned C2C median 67.638 ms, ratio to R2C 2.790x, samples (ms) 63.488 63.707 66.535 67.638 67.776 73.079 76.215
-reused C2C median 38.273 ms, ratio to R2C 1.579x, samples (ms) 34.629 36.081 36.672 38.273 38.568 40.617 41.190
-reused R2C median 24.243 ms, ratio to R2C 1.000x, samples (ms) 22.968 23.810 23.892 24.243 24.596 28.568 35.088
+replanned C2C median 49.227 ms, ratio to R2C 2.925x, samples (ms) 48.442 48.515 49.126 49.227 49.277 49.729 50.305
+reused C2C median 28.601 ms, ratio to R2C 1.700x, samples (ms) 28.408 28.440 28.441 28.601 28.611 28.667 28.899
+reused R2C median 16.828 ms, ratio to R2C 1.000x, samples (ms) 16.439 16.663 16.701 16.828 17.004 17.013 17.128
 Overall medians
-replanned C2C   35 trials  102.828 ms  3.04x R2C time
-reused C2C      35 trials  56.130 ms  1.66x R2C time
-reused R2C      35 trials  33.821 ms  1.00x R2C time
-Default    334.1 ms   388151 bytes
-Fast PNG   205.1 ms   512722 bytes
+replanned C2C   35 trials  49.486 ms  2.94x R2C time
+reused C2C      35 trials  29.370 ms  1.75x R2C time
+reused R2C      35 trials  16.828 ms  1.00x R2C time
+Default    151.8 ms   388151 bytes
+Fast PNG   77.1 ms   512722 bytes

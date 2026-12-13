@@ -1,72 +1,86 @@
 # Musical Spectrum
 
-[简体中文](README.md) · **English**　 /　 [Signal generator](examples/octaves.py) · [Benchmarks](docs/performance.md) · [Homebrew](https://github.com/Humgic/homebrew-spectrum) · [MIT](LICENSE)
+[简体中文](README.md) · **English** · [Download](https://github.com/Humgic/musical-spectrum/releases/latest) · [Benchmarks](docs/performance.md) · [Build and test](https://github.com/Humgic/musical-spectrum/actions/workflows/ci.yml)
 
-Turn a recording or a directory of samples into pitch-labelled PNG spectrograms. Select a phrase in seconds and set the frequency range in notes or hertz. Equal distances on the vertical axis correspond to equal musical intervals.
+Render pitch-labelled PNG spectrograms from a recording or a directory of samples. Frame seven octaves with `-l C2 -u C9`, isolate a phrase with `-b 1.5 -d 4`, or inspect the right channel of a stereo recording with `--channel 2`.
 
-![Actual CLI output showing reference tones at 220, 440 and 880 Hz followed by FM notes and a four-octave sweep.](docs/octaves.png)
+![Three equally spaced A notes, an FM arpeggio and a rising sweep on a logarithmic pitch axis.](docs/octaves.png)
 
-**Octaves · 8 seconds**　The first three notes are A3, A4 and A5. The arpeggio introduces FM sidebands. At 5.5 seconds a logarithmic sweep starts at 220 Hz and climbs four octaves in a straight line. The commands below produce this image.
+[Listen to Octaves (WAV)](https://github.com/Humgic/musical-spectrum/releases/download/v3.2.0/octaves.wav) · [Generate the signal](examples/octaves.py) · [Full-size plot](docs/octaves.png)
+
+The first three notes double in frequency from 220 to 440 to 880 Hz. Each octave covers the same vertical distance. At 1.5 seconds the FM arpeggio adds sidebands. At 5.5 seconds an exponential sweep climbs four octaves in a straight line.
+
+## Install and run
+
+Install the stable version from the [Homebrew tap](https://github.com/Humgic/homebrew-spectrum). Both `msa` and `spectrum_analyzer` run the same program.
+
+```sh
+brew tap humgic/spectrum
+brew install humgic/spectrum/spectrum
+msa --version
+```
+
+```sh
+# Inspect harmonics from 1.5 to 5.5 seconds
+msa take.flac phrase.png -b 1.5 -e 5.5 -l A2 -u C7 -n 8192
+
+# Isolate the right channel to avoid phase cancellation
+msa stereo.wav right.png --channel 2
+
+# Render a sample directory with faster lossless compression
+msa samples/ plots/ --fast-png
+```
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `-b`, `-e`, `-d` | Start, end and duration in seconds. Supply at most two. | Whole recording |
+| `-l`, `-u` | Lower and upper bounds, e.g. `C#4`, `Db4` or `440` | 20–20,000 Hz, capped at Nyquist |
+| `-n` | FFT length, a power of two from 64 to 32,768 | 2,048 |
+| `-s` | Target analysis frames per second, rounded to an integer sample hop | 100 |
+| `--channel` | Select one input channel, numbered from 1 | Average all channels |
+| `--fast-png` | Spend less time compressing identical pixels, usually producing larger files | Off |
+
+At 48 kHz, a 2,048-sample window covers about 43 ms with 23.44 Hz between FFT bins. An 8,192-sample window covers about 171 ms with 5.86 Hz between bins. Try the longer window for bass harmonics and the shorter one for drum transients. Raising `-s` places observations closer together in time.
+
+Directory mode scans one level for WAV, FLAC, OGG, OGA, AIF, AIFF, MP3, Opus and AU. Decoding depends on libsndfile. Files with matching stems, ignoring ASCII case, stop the batch before any images are written. Use a separate output folder because existing PNGs with matching names are replaced.
 
 ## Build and reproduce the plot
 
-Use the current `main` branch with a C++17 compiler, CMake 3.16+, double-precision FFTW3, libsndfile and libpng 1.6+. The signal generator uses the Python 3 standard library.
+Use a C++17 compiler, CMake 3.16+, double-precision FFTW3, libsndfile and libpng 1.6+. The example and tests use the Python 3.8+ standard library.
 
 ```sh
 # macOS
 brew install cmake fftw libsndfile libpng
-```
 
-```sh
 # Debian / Ubuntu
 sudo apt-get install build-essential cmake libfftw3-dev libsndfile1-dev libpng-dev python3
 ```
 
-Run from the project root.
-
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+git clone https://github.com/Humgic/musical-spectrum.git
+cd musical-spectrum
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 python3 examples/octaves.py build/octaves.wav
 ./build/msa build/octaves.wav build/octaves.png -l C2 -u C9 -s 160 -n 8192
 ```
 
-`msa` is a short name for `spectrum_analyzer`. See the [Homebrew tap](https://github.com/Humgic/homebrew-spectrum) for the current branch installation. Historical source archives and tags predate the corrected analysis path.
+## Implementation and verification
 
-## Analyze a recording
+[Block decoding](src/audio_processor.cpp) → [Periodic Hann window and real FFT](include/real_fft.hpp) → [Pitch axis and PNG](src/spectrogram.cpp)
 
-```sh
-./build/msa take.flac phrase.png -b 1.5 -d 5 -l A2 -u C7
-./build/msa samples/ plots/ --fast-png
-```
+The decoder reads 8,192 audio frames at a time and carries the window overlap across blocks. Each recording uses one FFTW plan. For plots with more analysis frames than the 1,440 available columns, each column retains the peak power per bin so brief events remain visible. Colors span −90 to 0 dBFS.
 
-| Option | Meaning | Default |
-| --- | --- | --- |
-| `-b`, `-e`, `-d` | Start, end and duration in seconds. Supply at most two. | Whole file |
-| `-l`, `-u` | Lower and upper bounds, e.g. `C#4`, `Db4` or `440` | 20–20,000 Hz, capped at Nyquist |
-| `-s` | Target analysis frames per second, rounded to an integer sample hop | 100 |
-| `-n` | FFT length, powers of two from 64 to 32,768 | 2,048 |
-| `--fast-png` | Write larger, losslessly compressed PNGs more quickly | Off |
+On a Linux host, streaming reduced peak resident memory from **130.8 to 19.4 MiB** for a ten-minute, 48 kHz mono signal. Both renders produced byte-identical PNGs. [Method, FFT errors and timings](docs/performance.md)
 
-Use a longer window for bass harmonics and a shorter window for transients. Increasing the frame rate gives more closely spaced observations. Bin spacing remains the sample rate divided by the FFT length.
-
-Channels are averaged before analysis, so opposite phases can cancel. Directory mode scans one level for WAV, FLAC, OGG, OGA, AIF, AIFF, MP3, Opus and AU files. Codec support depends on libsndfile. A directory output uses the input stem plus `.png`. Choose a fresh output folder to avoid overwriting existing images.
-
-## Implementation and checks
-
-[Reading and framing](src/audio_processor.cpp) → [Real FFT](include/real_fft.hpp) → [Pitch axis and rendering](src/spectrogram.cpp)
-
-Each stream reuses a periodic Hann window and a real-input FFT plan. For long clips, the renderer keeps the maximum power per bin within each display column. The scale spans −90 to 0 dBFS.
-
-On one Linux host, 6,000 windowed frames took **33.82 ms** to transform and convert to power, against **56.13 ms** with a reused complex FFT plan. [Methods, error bounds and full render timings](docs/performance.md)
-
-With GoogleTest and Python 3 installed, run the [unit tests](tests/test_main.cpp), [PNG checks](tests/test_cli.py) and [timing harness](benchmarks/report.py).
+Install GoogleTest (`googletest` on Homebrew or `libgtest-dev` on Debian) before running the checks below. The [streaming tests](tests/test_stream.cpp) compare individual bins with a full-buffer reference. The [CLI test](tests/test_cli.py) decodes the PNGs to verify pitches, channels, time ranges and lossless compression.
 
 ```sh
-cmake -S . -B build -DBUILD_TESTING=ON -DBUILD_BENCHMARKS=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DBUILD_BENCHMARKS=ON
 cmake --build build --parallel
 (cd build && ctest --output-on-failure)
 python3 benchmarks/report.py build
+python3 benchmarks/memory.py build/msa
 ```
 
-[Release history](https://github.com/Humgic/musical-spectrum/releases) · [MIT license](LICENSE)
+[MIT license](LICENSE) · [Releases](https://github.com/Humgic/musical-spectrum/releases)
