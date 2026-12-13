@@ -4,7 +4,7 @@
 
 ## What changed
 
-The [earlier CLI](https://github.com/Humgic/musical-spectrum/blob/1e6213da02f7e937f0601c5ba240cad97ebb03c9/src/main.cpp) allocated a spectrum matrix and passed it to the renderer without filling its FFT bins. Its separate audio processor created a complex FFT plan inside the frame loop. Timing that CLI would compare different work.
+The [earlier CLI](https://github.com/Humgic/musical-spectrum/blob/v3.1.0/src/main.cpp) allocated a spectrum matrix and passed it to the renderer without filling its FFT bins. Its separate audio processor created a complex FFT plan inside the frame loop. Timing that CLI would compare different work.
 
 The repaired path decodes the selected interval, averages channels and centers a periodic Hann window on each analysis position. At the file edges, missing samples are zero-padded. The [transform](../include/real_fft.hpp) precomputes the scaled window, allocates aligned buffers and builds one FFTW plan per stream. A real-valued frame has a conjugate-symmetric spectrum. The transform returns the needed half directly.
 

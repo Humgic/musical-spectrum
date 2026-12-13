@@ -1,30 +1,62 @@
-# 构建目录
-build/
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-CTestTestfile.cmake
-Makefile
+# CMake build products and local presets
+/build*/
+/cmake-build-*/
+/out/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/CTestTestfile.cmake
+/CTestConfiguration.ini
+/Testing/
+/DartConfiguration.tcl
+/CMakeUserPresets.json
+/Makefile
+/compile_commands.json
+/install_manifest.txt
+/include/version.hpp
+*.o
 *.a
-msa
+*.so
+*.dylib
+*.dSYM/
+/msa
+/spectrum_analyzer
+/spectrum_test
+/fft_bench
 
-# 测试目录
-test_input/
-test_output/
+# Local inputs, renders and source archives
+/test_input/
+/test_output/
+*.[Ww][Aa][Vv]
+*.[Ff][Ll][Aa][Cc]
+*.[Aa][Ii][Ff]
+*.[Aa][Ii][Ff][Ff]
+*.[Mm][Pp]3
+*.[Oo][Gg][Gg]
+*.[Oo][Gg][Aa]
+*.[Oo][Pp][Uu][Ss]
+*.[Aa][Uu]
+*.[Mm]4[Aa]
+*.[Pp][Nn][Gg]
+!/docs/*.png
+*.tar
+*.tar.gz
+*.tar.xz
+*.tgz
+*.zip
 
-# IDE配置
+# Editor and machine-local files
 .vscode/
 .idea/
-
-# 编译输出
-spectrum_analyzer
-spectrum_test
-
-# macOS系统文件
+.cache/
+.venv/
+__pycache__/
+*.pyc
 .DS_Store
-
-# 临时文件
 *.swp
 *~
-
-build/\n*.tar.gz\n*.flac\n*.png
+.env
+.env.*
+*.pem
+*.key
+*.p12
