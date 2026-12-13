@@ -20,6 +20,8 @@ brew install humgic/spectrum/spectrum
 msa --version
 ```
 
+如果 Homebrew 提示配方尚未受信任，请先查看[安装配方](https://github.com/Humgic/homebrew-spectrum/blob/main/Formula/spectrum.rb)。确认后运行 `brew trust --formula humgic/spectrum/spectrum`，再重复安装命令。
+
 ```sh
 # 截取 1.5 到 5.5 秒，查看 A2 到 C7 之间的谐波
 msa take.flac phrase.png -b 1.5 -e 5.5 -l A2 -u C7 -n 8192

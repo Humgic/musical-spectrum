@@ -20,6 +20,8 @@ brew install humgic/spectrum/spectrum
 msa --version
 ```
 
+If Homebrew requests trust, review the [formula](https://github.com/Humgic/homebrew-spectrum/blob/main/Formula/spectrum.rb), run `brew trust --formula humgic/spectrum/spectrum` and retry the install.
+
 ```sh
 # Inspect harmonics from 1.5 to 5.5 seconds
 msa take.flac phrase.png -b 1.5 -e 5.5 -l A2 -u C7 -n 8192
