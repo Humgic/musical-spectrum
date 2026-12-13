@@ -1,0 +1,26 @@
+fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
+replanned C2C median 71.666 ms, ratio to R2C 2.832x, samples (ms) 64.729 68.564 69.941 71.666 71.667 72.145 73.500
+reused C2C median 41.111 ms, ratio to R2C 1.625x, samples (ms) 36.431 37.125 38.252 41.111 41.523 42.030 44.134
+reused R2C median 25.305 ms, ratio to R2C 1.000x, samples (ms) 23.688 23.719 25.271 25.305 27.429 31.428 48.910
+fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
+replanned C2C median 109.461 ms, ratio to R2C 2.951x, samples (ms) 96.209 99.335 101.591 109.461 109.948 110.128 110.328
+reused C2C median 65.271 ms, ratio to R2C 1.760x, samples (ms) 48.592 56.130 57.404 65.271 68.859 72.001 81.842
+reused R2C median 37.094 ms, ratio to R2C 1.000x, samples (ms) 28.177 28.717 30.052 37.094 39.559 41.162 41.691
+fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
+replanned C2C median 123.919 ms, ratio to R2C 2.347x, samples (ms) 113.519 116.500 117.885 123.919 124.669 128.169 129.866
+reused C2C median 66.379 ms, ratio to R2C 1.257x, samples (ms) 51.968 63.099 64.757 66.379 69.949 71.617 81.869
+reused R2C median 52.800 ms, ratio to R2C 1.000x, samples (ms) 44.597 47.286 47.313 52.800 56.147 57.372 84.913
+fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
+replanned C2C median 107.937 ms, ratio to R2C 2.563x, samples (ms) 102.828 105.337 107.018 107.937 108.109 109.618 115.017
+reused C2C median 62.574 ms, ratio to R2C 1.486x, samples (ms) 53.740 58.292 62.096 62.574 64.746 69.507 71.983
+reused R2C median 42.111 ms, ratio to R2C 1.000x, samples (ms) 29.818 31.348 33.821 42.111 42.846 45.824 46.211
+fftw-3.3.10-sse2-avx | 6000 frames | 2048 samples | max absolute power error 2.77556e-16
+replanned C2C median 67.638 ms, ratio to R2C 2.790x, samples (ms) 63.488 63.707 66.535 67.638 67.776 73.079 76.215
+reused C2C median 38.273 ms, ratio to R2C 1.579x, samples (ms) 34.629 36.081 36.672 38.273 38.568 40.617 41.190
+reused R2C median 24.243 ms, ratio to R2C 1.000x, samples (ms) 22.968 23.810 23.892 24.243 24.596 28.568 35.088
+Overall medians
+replanned C2C   35 trials  102.828 ms  3.04x R2C time
+reused C2C      35 trials  56.130 ms  1.66x R2C time
+reused R2C      35 trials  33.821 ms  1.00x R2C time
+Default    334.1 ms   388151 bytes
+Fast PNG   205.1 ms   512722 bytes

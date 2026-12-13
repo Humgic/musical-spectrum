@@ -1,174 +1,75 @@
-# Spectrum Analyzer
+# Musical Spectrum
 
-一个高性能的音频频谱分析工具，支持生成频谱图并标注音高。支持批量处理音频文件。
+**简体中文** · [English](README.en.md)　 /　 [示例信号](examples/octaves.py) · [性能实测](docs/performance.md) · [Homebrew](https://github.com/Humgic/homebrew-spectrum) · [MIT](LICENSE)
 
-## 功能特点
+把一段录音或一整个采样目录转换成带音名刻度的频谱图。用 `-l C2 -u C9` 框出七个八度，或用秒数截取一个乐句。横轴是时间，纵轴按音高排列，相隔一个八度的两个频率在图上的距离始终相等。
 
-- 生成高质量的音频频谱图
-- 支持多种音频格式（WAV, FLAC, OGG等）
-- 可自定义频率范围（支持音符表示，如C4、A#3等）
-- 支持时间段选择
-- 可调整采样频率
-- 自动标注音高刻度
-- 支持白键音符标注（C3-C5）
-- 支持批量处理整个文件夹的音频文件
+![程序实际输出。前三个音为 A3、A4、A5，中段是调频音色，右侧为跨四个八度的上行扫频。](docs/octaves.png)
 
-## 安装
+**Octaves · 8 秒**　前 1.5 秒依次是 220、440 和 880 Hz。中段的短音使用调频合成。5.5 秒处开始的指数扫频在对数频率轴上是一条直线。上图由下面的命令直接生成。
 
-### 使用 Homebrew 安装（推荐）
+## 从源码生成第一张图
 
-```bash
-brew tap humgic/spectrum
-brew install spectrum
+当前实现位于 `main`。需要 C++17、CMake 3.16+、双精度 FFTW3、libsndfile 和 libpng 1.6+。示例脚本仅使用 Python 3 标准库。
+
+```sh
+# macOS
+brew install cmake fftw libsndfile libpng
 ```
 
-### 从源码编译
-
-#### 依赖项
-
-- CMake (>= 3.10)
-- OpenCV
-- FFTW3
-- libsndfile
-- Google Test (仅用于测试)
-
-在 Ubuntu/Debian 上安装依赖：
-
-```bash
-sudo apt-get update
-sudo apt-get install -y \
-    cmake \
-    libopencv-dev \
-    libfftw3-dev \
-    libsndfile1-dev \
-    libgtest-dev
+```sh
+# Debian / Ubuntu
+sudo apt-get install build-essential cmake libfftw3-dev libsndfile1-dev libpng-dev python3
 ```
 
-在 macOS 上安装依赖：
+在仓库根目录运行以下命令。
 
-```bash
-brew install \
-    cmake \
-    opencv \
-    fftw \
-    libsndfile \
-    googletest
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build --parallel
+python3 examples/octaves.py build/octaves.wav
+./build/msa build/octaves.wav build/octaves.png -l C2 -u C9 -s 160 -n 8192
 ```
 
-#### 编译安装
+`msa` 与 `spectrum_analyzer` 指向同一个可执行文件。直接使用 Homebrew 时请看[当前分支的安装方式](https://github.com/Humgic/homebrew-spectrum)。旧标签和历史源码压缩包不含这次修复。
 
-```bash
-mkdir build && cd build
-cmake ..
-make -j$(nproc)
-sudo make install
+## 分析自己的录音
+
+```sh
+# 单个文件，截取从 1.5 秒开始的 5 秒
+./build/msa take.flac phrase.png -b 1.5 -d 5 -l A2 -u C7
+
+# 批量转换当前目录的音频，输出到单独的目录
+./build/msa samples/ plots/ --fast-png
 ```
 
-## 使用方法
+| 参数 | 用途 | 默认值 |
+| --- | --- | --- |
+| `-b`、`-e`、`-d` | 开始、结束、持续时间，单位为秒。最多给两项 | 全曲 |
+| `-l`、`-u` | 音名或 Hz，如 `C#4`、`Db4`、`440` | 20–20,000 Hz，上限受采样率限制 |
+| `-s` | 每秒目标分析帧数，按整采样点取步长 | 100 |
+| `-n` | FFT 长度，64 至 32,768 之间的 2 的幂 | 2,048 |
+| `--fast-png` | 降低 PNG 压缩强度，像素保持一致 | 关闭 |
 
-程序提供两个命令名：`spectrum_analyzer`（完整名称）和 `msa`（简短别名）。
+看低音的谐波可以增大 `-n`，看鼓点瞬态可以缩短窗口。提高 `-s` 会让相邻分析帧靠得更近，频率分辨率仍由采样率和窗口长度决定。
 
-### 基本用法
+多声道音频先取各声道的算术平均，反相内容可能抵消。目录模式只扫描一层，支持的扩展名包括 WAV、FLAC、OGG、AIFF、MP3、Opus 和 AU，实际解码能力取决于本机 libsndfile。输出使用原文件名加 `.png`，请选用独立目录以免覆盖同名旧图。
 
-1. 处理单个文件：
-```bash
-msa <输入音频文件> <输出图像文件> [选项]
+## 计算与验证
+
+[读取与分帧](src/audio_processor.cpp) → [实数 FFT](include/real_fft.hpp) → [音高刻度与 PNG](src/spectrogram.cpp)
+
+使用周期 Hann 窗和可复用的实数 FFT 计划。长录音的每一帧都参与计算，同一显示列内按频点保留最大功率。颜色对应单边幅度的 dBFS 标度，范围为 −90 至 0 dBFS。
+
+在一次 Linux 单线程测试中，6,000 帧的加窗、变换和功率计算耗时中位数为 **33.82 ms**，复用计划的复数 FFT 为 **56.13 ms**。读写文件、绘图和压缩另计。[基准方法、误差与完整出图耗时](docs/performance.md)
+
+安装 GoogleTest 后可以运行[单元测试](tests/test_main.cpp)和[端到端测试](tests/test_cli.py)。后者会回读 PNG 并检查频率位置、时间范围和两种压缩方式的像素一致性。
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON -DBUILD_BENCHMARKS=ON
+cmake --build build --parallel
+(cd build && ctest --output-on-failure)
+python3 benchmarks/report.py build
 ```
 
-2. 批量处理文件夹：
-```bash
-msa <输入文件夹> <输出文件夹> [选项]
-```
-
-### 命令行选项
-
-- `-h` 显示帮助信息
-- `-b <秒>` 开始时间（默认：0.0秒）
-- `-e <秒>` 结束时间
-- `-d <秒>` 持续时间（默认：直到结束）
-- `-s <n>` 每秒采样次数（默认：100）
-- `-l <音符>` 最低音符（默认：20Hz，人耳可听最低频率）
-- `-u <音符>` 最高音符（默认：20kHz，人耳可听最高频率）
-
-注意：
-1. 开始时间、结束时间、持续时间中只能指定其中两个
-2. 当输入为文件夹时，将处理文件夹中所有支持的音频文件
-3. 支持的音频格式：WAV、FLAC、OGG 等
-
-### 音符格式
-
-支持标准音符表示法：
-- 基本音符：C、D、E、F、G、A、B
-- 升降号：# 或 b（例如：C#4、Gb5）
-- 八度数字：0-8
-
-例如：
-- C4：中央C（261.63 Hz）
-- A4：标准音高（440 Hz）
-- C#5：升C5（554.37 Hz）
-
-### 使用示例
-
-1. 基本使用：
-```bash
-msa input.flac output.png
-```
-
-2. 指定时间段：
-```bash
-msa input.flac output.png -b 1.5 -e 6.5
-```
-
-3. 指定频率范围：
-```bash
-msa input.flac output.png -l C3 -u C6
-```
-
-4. 批量处理整个文件夹：
-```bash
-msa input_folder/ output_folder/ -s 150 -l C3 -u C6
-```
-
-5. 组合使用：
-```bash
-msa input_folder/ output_folder/ -b 1.5 -d 5.0 -s 150 -l C3 -u C6
-```
-
-## 开发
-
-### 运行测试
-
-```bash
-cd build
-cmake ..
-make -j$(nproc)
-./spectrum_test
-```
-
-## 版本历史
-
-### v3.0.0
-- 添加批量处理功能
-- 支持文件夹输入输出
-- 改进错误处理
-- 优化内存使用
-- 升级到 C++17
-- 改进代码结构
-
-### v2.0.0
-- 添加音符表示法支持
-- 添加时间段选择功能
-- 添加采样频率调整
-- 改进频率范围设置
-- 添加单元测试
-- 添加简短命令别名 (msa)
-- 优化代码结构
-
-### v1.0.0
-- 初始版本
-- 基本频谱图生成功能
-- 支持多种音频格式
-
-## 许可证
-
-MIT License 
+[历史版本](https://github.com/Humgic/musical-spectrum/releases) · [MIT 许可证](LICENSE)

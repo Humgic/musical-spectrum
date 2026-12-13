@@ -1,47 +1,22 @@
-#ifndef SPECTROGRAM_HPP
-#define SPECTROGRAM_HPP
+#pragma once
 
-#include <vector>
 #include <string>
-
-#ifdef __APPLE__
-#include <CoreGraphics/CoreGraphics.h>
-#endif
+#include <vector>
 
 class Spectrogram {
 public:
+    static constexpr int plotWidth = 1440;
     struct Config {
-        double start_time = 0.0;     // 开始时间（秒）
-        double duration = -1.0;      // 持续时间（秒），-1表示直到结束
-        int samples_per_sec = 100;   // 每秒采样次数
-        double min_freq = 20.0;      // 最低频率（Hz）
-        double max_freq = 20000.0;   // 最高频率（Hz）
+        double start_time = 0.0;
+        double duration = -1.0;
+        int samples_per_sec = 100;
+        double min_freq = 20.0;
+        double max_freq = 20000.0;
+        int fft_size = 2048;
+        bool fast_png = false;
     };
-    
+    // Columns contain nonnegative, one-sided linear power from AudioProcessor.
     void generateSpectrogram(const std::vector<std::vector<double>>& specData,
-                           const std::string& outputFile,
-                           int sampleRate,
-                           const Config& config);
-
-private:
-#ifdef __APPLE__
-    void generateImageCG(const std::vector<std::vector<double>>& data,
-                        const std::string& outputFile,
-                        int width, int height,
-                        double minFreq, double maxFreq,
-                        int sampleRate);
-#else
-    void generateImageStb(const std::vector<std::vector<double>>& data,
-                         const std::string& outputFile,
-                         int width, int height,
-                         double minFreq, double maxFreq,
-                         int sampleRate);
-#endif
-
-    // 辅助函数
-    double freqToY(double freq, int height, double minFreq, double maxFreq);
-    std::pair<std::string, int> getNoteAndOctave(double freq);
-    bool isWhiteKey(const std::string& note);
+                             const std::string& outputFile, int sampleRate,
+                             const Config& config) const;
 };
-
-#endif // SPECTROGRAM_HPP 

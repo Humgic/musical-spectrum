@@ -1,4 +1,8 @@
 #include <gtest/gtest.h>
+#include "real_fft.hpp"
+#include <algorithm>
+#include <cmath>
+#include <vector>
 #include "spectrogram.hpp"
 #include "note_utils.hpp"
 
@@ -23,7 +27,6 @@ TEST(SpectrogramTest, NoteToFreqConversion) {
 
 // 测试频谱图生成的基本功能
 TEST(SpectrogramTest, BasicGeneration) {
-    Spectrogram spec;
     Spectrogram::Config config;
     
     // 测试默认配置
@@ -38,7 +41,37 @@ TEST(SpectrogramTest, BasicGeneration) {
     EXPECT_GT(config.max_freq, config.min_freq);
 }
 
+TEST(RealFFTTest, ResolvesBinCenteredSineAndResetsOnSilence) {
+    constexpr int n = 2048;
+    RealFFT fft(n);
+    std::vector<float> signal(n);
+    std::vector<double> power(fft.bins());
+    for (int i=0; i<n; ++i)
+        signal[i] = float(0.5 * std::sin(2.0 * std::acos(-1.0) * 32 * i / n));
+    fft.power(signal.data(), power.data());
+    EXPECT_EQ(std::max_element(power.begin(),power.end()) - power.begin(), 32);
+    EXPECT_NEAR(power[32], 0.25, 1e-7);
+    std::fill(signal.begin(), signal.end(), 0.0f);
+    fft.power(signal.data(), power.data());
+    EXPECT_EQ(*std::max_element(power.begin(),power.end()), 0.0);
+}
+
+TEST(RealFFTTest, DCAndNyquistAreNotDoubled) {
+    RealFFT fft(128);
+    std::vector<float> signal(128, 1.0f);
+    std::vector<double> power(fft.bins());
+    fft.power(signal.data(),power.data());
+    EXPECT_NEAR(power.front(), 1.0, 1e-12);
+    for (int i=1; i<128; i+=2) signal[i] = -1.0f;
+    fft.power(signal.data(),power.data());
+    EXPECT_NEAR(power.back(), 1.0, 1e-12);
+}
+
+TEST(RealFFTTest, RejectsOddSizes) {
+    EXPECT_THROW(RealFFT{127}, std::invalid_argument);
+}
+
 int main(int argc, char **argv) {
     testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
-} 
+}

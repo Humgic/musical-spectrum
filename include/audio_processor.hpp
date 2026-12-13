@@ -1,24 +1,21 @@
 #pragma once
 
-#include <vector>
+#include <cstddef>
 #include <string>
-#include <sndfile.h>
-#include <fftw3.h>
+#include <vector>
 
 class AudioProcessor {
 public:
-    AudioProcessor();
-    ~AudioProcessor();
-    
-    bool loadAudioFile(const std::string& filename);
-    std::vector<std::vector<double>> computeSpectrogram(int windowSize = 2048, int hopSize = 512);
+    using Matrix = std::vector<std::vector<double>>;
+    bool loadAudioFile(const std::string& filename, double start = 0, double duration = -1);
     int getSampleRate() const { return sampleRate; }
+    double seconds() const { return sampleRate ? double(audioData.size()) / sampleRate : 0; }
+
+    // Peak-pool only when a plot has fewer columns than analysis frames.
+    Matrix computePower(int windowSize, int hopSize, std::size_t maxColumns = 0) const;
+    Matrix computeSpectrogram(int windowSize = 2048, int hopSize = 512) const;
 
 private:
     std::vector<float> audioData;
-    int sampleRate;
-    int channels;
-    
-    std::vector<double> computeFFT(const std::vector<double>& window);
-    void applyHannWindow(std::vector<double>& window);
-}; 
+    int sampleRate = 0;
+};
