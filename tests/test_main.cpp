@@ -1,44 +1,33 @@
-#include <gtest/gtest.h>
+#include "note_utils.hpp"
 #include "real_fft.hpp"
+#include "spectrogram.hpp"
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <cmath>
 #include <vector>
-#include "spectrogram.hpp"
-#include "note_utils.hpp"
 
-// 测试音符到频率的转换
-TEST(SpectrogramTest, NoteToFreqConversion) {
-    const double epsilon = 0.01;
-    
-    // 测试标准音高 A4 = 440Hz
-    EXPECT_NEAR(noteToFreq("A4"), 440.0, epsilon);
-    
-    // 测试中央C（C4）
-    EXPECT_NEAR(noteToFreq("C4"), 261.63, 0.01);
-    
-    // 测试升降号
-    EXPECT_NEAR(noteToFreq("C#4"), 277.18, 0.01);
-    EXPECT_NEAR(noteToFreq("Db4"), 277.18, 0.01);
-    
-    // 测试不同八度
-    EXPECT_NEAR(noteToFreq("A3"), 220.0, epsilon);
-    EXPECT_NEAR(noteToFreq("A5"), 880.0, epsilon);
+TEST(Pitch, EqualTemperament) {
+    EXPECT_DOUBLE_EQ(noteToFreq("A3"), 220.0);
+    EXPECT_DOUBLE_EQ(noteToFreq("A4"), 440.0);
+    EXPECT_DOUBLE_EQ(noteToFreq("A5"), 880.0);
+    EXPECT_NEAR(noteToFreq("C4"), 261.625565, 1e-6);
+    EXPECT_NEAR(noteToFreq("C#4"), 277.182631, 1e-6);
+    EXPECT_DOUBLE_EQ(noteToFreq("C#4"), noteToFreq("Db4"));
+    EXPECT_DOUBLE_EQ(noteToFreq("B#3"), noteToFreq("C4"));
+    EXPECT_NEAR(noteToFreq("C-1"), 8.175799, 1e-6);
 }
 
-// 测试频谱图生成的基本功能
-TEST(SpectrogramTest, BasicGeneration) {
-    Spectrogram::Config config;
-    
-    // 测试默认配置
-    EXPECT_EQ(config.start_time, 0.0);
-    EXPECT_EQ(config.samples_per_sec, 100);
-    EXPECT_NEAR(config.min_freq, 20.0, 0.01);
-    EXPECT_NEAR(config.max_freq, 20000.0, 0.01);
-    
-    // 测试配置修改
-    config.min_freq = noteToFreq("C3");
-    config.max_freq = noteToFreq("C6");
-    EXPECT_GT(config.max_freq, config.min_freq);
+TEST(Pitch, RejectsMalformedInput) {
+    for (auto name : {"", "A", "C#", "C##4", "H4", "Db4x", "A16", "A-2", "A999999999999"})
+        EXPECT_THROW(noteToFreq(name), std::invalid_argument) << name;
+}
+
+TEST(SpectrogramTest, RejectsInconsistentDataBeforeWriting) {
+    const Spectrogram plot;
+    EXPECT_THROW(plot.generateSpectrogram({}, "", 48000, {}), std::invalid_argument);
+    EXPECT_THROW(plot.generateSpectrogram({{0, 0}, {0}}, "", 48000, {}), std::invalid_argument);
+    EXPECT_THROW(plot.generateSpectrogram({{0, 0}}, "", 8000, {}), std::invalid_argument);
 }
 
 TEST(RealFFTTest, ResolvesBinCenteredSineAndResetsOnSilence) {
@@ -69,9 +58,4 @@ TEST(RealFFTTest, DCAndNyquistAreNotDoubled) {
 
 TEST(RealFFTTest, RejectsOddSizes) {
     EXPECT_THROW(RealFFT{127}, std::invalid_argument);
-}
-
-int main(int argc, char **argv) {
-    testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
 }

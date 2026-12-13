@@ -44,3 +44,14 @@ jobs:
           python3 examples/octaves.py build/octaves.wav
           "$RUNNER_TEMP/stage/bin/msa" build/octaves.wav build/octaves.png -l C2 -u C9 -n 8192 -s 160
           test -s build/octaves.png
+      - name: Check memory access, leaks and undefined behavior
+        if: runner.os == 'Linux'
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: |
+          cmake -S . -B sanitize -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie" \
+            -DCMAKE_EXE_LINKER_FLAGS="-no-pie"
+          cmake --build sanitize --parallel
+          ctest --test-dir sanitize --output-on-failure

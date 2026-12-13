@@ -26,6 +26,7 @@ void help() {
   -u NOTE   upper limit in Hz or note name, default 20000
   -s RATE   target analysis frames per second, default 100
   -n SIZE   FFT length, power of two from 64 to 32768, default 2048
+  --channel N  select one channel, starting at 1 (default: average all)
   --fast-png   favor faster lossless output over smaller files
   -v, --version    show version
   -h, --help       show this text
@@ -35,7 +36,12 @@ Example  msa take.wav plots/ -b 2 -d 5 -l C3 -u C7
 
 double number(const std::string& s) {
     std::size_t used = 0;
-    double x = std::stod(s, &used);
+    double x;
+    try {
+        x = std::stod(s, &used);
+    } catch (const std::logic_error&) {
+        throw std::invalid_argument("Invalid number " + s);
+    }
     if (used != s.size() || !std::isfinite(x)) throw std::invalid_argument("Invalid number " + s);
     return x;
 }
@@ -59,15 +65,18 @@ Spectrogram::Config options(int argc, char** argv) {
     for (int i = 3; i < argc; ++i) {
         std::string opt = argv[i];
         if (opt == "--fast-png") { cfg.fast_png = true; continue; }
-        if (++i >= argc) throw std::invalid_argument("Missing value for " + opt);
-        std::string value = argv[i];
-        if (opt == "-b") b = number(value);
-        else if (opt == "-e") e = number(value);
-        else if (opt == "-d") d = number(value);
-        else if (opt == "-s") cfg.samples_per_sec = positiveInt(value);
-        else if (opt == "-n") cfg.fft_size = positiveInt(value);
-        else if (opt == "-l") cfg.min_freq = frequency(value);
-        else if (opt == "-u") cfg.max_freq = frequency(value);
+        auto value = [&]() -> std::string {
+            if (++i >= argc) throw std::invalid_argument("Missing value for " + opt);
+            return argv[i];
+        };
+        if (opt == "-b") b = number(value());
+        else if (opt == "-e") e = number(value());
+        else if (opt == "-d") d = number(value());
+        else if (opt == "-s") cfg.samples_per_sec = positiveInt(value());
+        else if (opt == "-n") cfg.fft_size = positiveInt(value());
+        else if (opt == "-l") cfg.min_freq = frequency(value());
+        else if (opt == "-u") cfg.max_freq = frequency(value());
+        else if (opt == "--channel") cfg.channel = positiveInt(value());
         else throw std::invalid_argument("Unknown option " + opt);
     }
     if (b && e && d) throw std::invalid_argument("Use at most two of -b, -e and -d");
@@ -83,17 +92,22 @@ Spectrogram::Config options(int argc, char** argv) {
     return cfg;
 }
 
-std::string ext(const fs::path& p) {
-    std::string s = p.extension().string();
+std::string lowercase(std::string s) {
     for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
 }
 
+std::string ext(const fs::path& p) {
+    return lowercase(p.extension().string());
+}
+
 void analyze(const fs::path& input, const fs::path& output, Spectrogram::Config cfg) {
+    if (fs::is_symlink(output))
+        throw std::invalid_argument("Refusing to write through an output symlink");
     if (fs::exists(output) && fs::equivalent(input, output))
         throw std::invalid_argument("Input and output refer to the same file");
     AudioProcessor audio;
-    if (!audio.loadAudioFile(input.string(), cfg.start_time, cfg.duration))
+    if (!audio.loadAudioFile(input.string(), cfg.start_time, cfg.duration, cfg.channel))
         throw std::runtime_error("Cannot decode audio or file is empty");
     const int rate = audio.getSampleRate();
     if (cfg.samples_per_sec > rate) throw std::invalid_argument("Analysis rate exceeds sample rate");
@@ -134,16 +148,24 @@ int main(int argc, char** argv) {
         } else if (fs::is_regular_file(input)) files.push_back(input);
         else throw std::runtime_error("Input file or directory does not exist");
 
-        const bool singlePng = !batch && ext(output) == ".png" && !fs::is_directory(output);
+        const bool singlePng = ext(output) == ".png" && !fs::is_directory(output);
+        if (batch && singlePng)
+            throw std::invalid_argument("Directory input requires an output directory");
+        if (batch) {
+            // Preflight before creating any outputs, including on case-insensitive volumes.
+            std::set<std::string> names;
+            for (const auto& file : files) {
+                auto name = file.stem().string() + ".png";
+                if (!names.insert(lowercase(name)).second)
+                    throw std::invalid_argument("Conflicting output name: " + name);
+            }
+        }
         const auto folder = singlePng ? output.parent_path() : output;
         if (!folder.empty()) fs::create_directories(folder);
-        std::set<fs::path> destinations;
         int failures = 0;
         for (const auto& path : files) {
             auto dest = singlePng ? output : folder / (path.stem().string() + ".png");
             try {
-                if (!destinations.insert(dest).second)
-                    throw std::runtime_error("Two files have the same output name");
                 analyze(path, dest, cfg);
             } catch (const std::exception& ex) {
                 std::cerr << path << "  " << ex.what() << '\n';

@@ -14,6 +14,7 @@ public:
         double max_freq = 20000.0;
         int fft_size = 2048;
         bool fast_png = false;
+        int channel = 0;
     };
     // Columns contain nonnegative, one-sided linear power from AudioProcessor.
     void generateSpectrogram(const std::vector<std::vector<double>>& specData,
